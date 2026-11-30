@@ -20,6 +20,19 @@
     .bible-entrance:hover { border-color:#2c737b; }
     .bible-entrance[aria-pressed="true"] { color:#fff; background:#245c65; border-color:#245c65; }
     .bible-entrance:focus-visible { outline:3px solid #2c737b; outline-offset:2px; }
+    .bible-art { grid-column:1/-1; }
+    .bible-art > summary { cursor:pointer; list-style:none; background:#fff7e5; border-color:#dfc383; color:#67460e; }
+    .bible-art > summary::-webkit-details-marker { display:none; }
+    .bible-art > summary::after { content:"+"; float:inline-end; }
+    .bible-art[open] > summary::after { content:"−"; }
+    .bible-art-classes { display:grid; gap:10px; margin-top:10px; text-align:start; }
+    .bible-art-class { padding:14px; border:1px solid #dfdbc9; border-radius:12px; background:#fffdf7; }
+    .bible-art-class h3 { margin:0 0 8px; font-size:16px; color:#543908; }
+    .bible-art-class ol { padding-inline-start:22px; margin:0 0 12px; font-size:14px; line-height:1.55; }
+    .bible-art-class li + li { margin-top:5px; }
+    .bible-art-link { display:inline-flex; align-items:center; min-height:44px; padding:8px 12px; border-radius:8px; background:#78500b; color:#fff; font-size:14px; font-weight:700; text-decoration:none; }
+    .bible-art-link:hover { background:#5d3c06; }
+    .bible-art-link:focus-visible { outline:3px solid #2c737b; outline-offset:2px; }
     .entrance-mode[data-mode="exams"][aria-pressed="true"] { border-color:#7654b3; background:#f4edff; }
     .korean-grade-section { margin:-12px 0 28px; padding:18px; border:1px solid #d7e2f0; border-radius:14px; background:#f7faff; }
     .korean-grade-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
@@ -586,9 +599,41 @@
         <button type="button" class="entrance-mode" data-mode="regular" aria-pressed="true" aria-controls="regular-program"><svg class="entrance-icon" aria-hidden="true" focusable="false"><use href="#entrance-book"/></svg>일반 과정반<small>한국 · 영어 · 프랑스</small></button>
         <button type="button" class="entrance-mode" data-mode="exams" aria-pressed="false" aria-controls="exam-program"><svg class="entrance-icon" aria-hidden="true" focusable="false"><use href="#entrance-target"/></svg>시험·연구반<small>수능 · 토익 토플 · 검정고시 등</small></button>
       </div>
-      <div class="entrance-modes" role="group" aria-label="성경반과 음악 작곡반 입장">
+      <div class="entrance-modes" role="group" aria-label="성경반, 음악 작곡반, 성경 미술반 입장">
         <button type="button" class="bible-entrance entrance-mode" data-mode="bible" aria-pressed="false" aria-controls="bible-program"><svg class="entrance-icon" aria-hidden="true" focusable="false"><use href="#entrance-book"/></svg>성경반 · Bible Classroom · Classe biblique<small>한국 · 미국 · 프랑스 · 1–12학년 · 학생 ID 없이 입장</small></button>
         <a class="bible-entrance" href="https://gem-english-middle-school-math.seoul0119.chatgpt.site/bible-music"><svg class="entrance-icon" aria-hidden="true" focusable="false"><use href="#entrance-music"/></svg>음악 작곡반<small>말씀으로 찬양 요청하기 · 찬양 듣기</small></a>
+        <details class="bible-art" id="bible-art">
+          <summary class="bible-entrance">성경 미술반 · Bible Art · Art biblique<small>한국 · 미국 · 프랑스 · 성경 이야기 색칠하기</small></summary>
+          <div class="bible-art-classes">
+            <section class="bible-art-class" lang="ko" aria-labelledby="bible-art-ko">
+              <h3 id="bible-art-ko">한국 성경 미술반</h3>
+              <ol>
+                <li>아래 버튼을 눌러 구약이나 신약에서 색칠할 이야기를 고르세요.</li>
+                <li>이야기 줄에서 <strong>파란 연필과 그림</strong> 또는 <strong>초록 연필과 책자</strong> 아이콘을 눌러 색칠용 PDF를 여세요.</li>
+                <li>PDF 위쪽의 <strong>그리기</strong>(물결 모양) 버튼을 누르고 색과 펜 굵기를 골라 색칠하세요. 다운로드 버튼으로 색칠한 PDF를 저장하세요. 그리기 버튼이 없으면 인쇄해서 색칠할 수 있어요.</li>
+              </ol>
+              <a class="bible-art-link" href="https://bibleforchildren.org/languages/korean/stories.php" target="_blank" rel="noopener">한국어 색칠 자료 열기 (새 탭)</a>
+            </section>
+            <section class="bible-art-class" lang="en" aria-labelledby="bible-art-en">
+              <h3 id="bible-art-en">U.S. Bible Art Class</h3>
+              <ol>
+                <li>Open the materials below and choose a story from the Old or New Testament.</li>
+                <li>In that story’s row, select the <strong>picture with a blue pencil</strong> or the <strong>booklet with a green pencil</strong> to open a coloring PDF.</li>
+                <li>Select <strong>Draw</strong> (the squiggly line) in the PDF toolbar. Pick a color and pen thickness, then color the picture. Use Download to save your work. If Draw is missing, print the page and color it by hand.</li>
+              </ol>
+              <a class="bible-art-link" href="https://bibleforchildren.org/languages/english/stories.php" target="_blank" rel="noopener">Open English coloring pages (new tab)</a>
+            </section>
+            <section class="bible-art-class" lang="fr" aria-labelledby="bible-art-fr">
+              <h3 id="bible-art-fr">Atelier d’art biblique – France</h3>
+              <ol>
+                <li>Ouvre les ressources ci-dessous et choisis une histoire de l’Ancien ou du Nouveau Testament.</li>
+                <li>Sur la ligne de l’histoire, clique sur <strong>l’image avec le crayon bleu</strong> ou sur <strong>le livret avec le crayon vert</strong> pour ouvrir le PDF à colorier.</li>
+                <li>Dans la barre d’outils du PDF, clique sur <strong>Dessiner</strong> (le trait ondulé). Choisis une couleur et l’épaisseur du trait, puis colorie. Télécharge le PDF pour garder ton coloriage. Si l’outil n’apparaît pas, imprime la page pour la colorier à la main.</li>
+              </ol>
+              <a class="bible-art-link" href="https://bibleforchildren.org/languages/french/stories.php" target="_blank" rel="noopener">Ouvrir les coloriages en français (nouvel onglet)</a>
+            </section>
+          </div>
+        </details>
       </div>
       <section id="bible-program" class="school-level-section is-visible" hidden aria-labelledby="bible-selection-title">
         <strong id="bible-selection-title" class="school-level-title">성경반 선택</strong>
