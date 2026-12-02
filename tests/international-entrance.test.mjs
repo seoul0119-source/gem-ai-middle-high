@@ -22,15 +22,44 @@ test('all 96 regular EN/FR selections enter the new authenticated worksheet clas
  assert.throws(()=>entrance.internationalDestination('fr','middle',10,'math'));
 });
 
-test('existing advanced selections resolve to real worksheet courses; grouped cards keep course choice in the new library',()=>{
+test('AP course entry opens its authenticated board and retains the explicit library button',async()=>{
+ const {getBoardCourse}=await import('../whiteboard/board-courses.js');
  const paths={en:{math:3,science:8,language:2,social:1},fr:{math:3,science:4,language:0,social:1}};
  for(const [language,subjects]of Object.entries(paths))for(const [subject,n]of Object.entries(subjects))for(let i=1;i<=n;i++){
-  const url=new URL(entrance.internationalDestination(language,'high',language==='fr'?10:9,subject,'advanced'+i),'https://portal.test');
-  assert.ok(courses.some(c=>c.id===url.searchParams.get('course')&&c.language===language));
-  const grouped=subject==='social'||language==='en'&&subject==='science'&&i===8;
-  assert.equal(url.searchParams.get(grouped?'browse':'classroom'),'1');
+  const args=[language,'high',language==='fr'?10:9,subject,'advanced'+i];
+  const url=new URL(entrance.internationalDestination(...args),'https://portal.test');
+  const course=url.searchParams.get('course');
+  assert.ok(courses.some(c=>c.id===course&&c.language===language));
+  const ap=language==='en'&&!(subject==='science'&&[1,8].includes(i));
+  if(ap){assert.equal(url.pathname,'/science-board.html');assert.equal(getBoardCourse(course).id,course);assert.equal(url.searchParams.has('browse'),false);}
+  else {const grouped=subject==='social'||language==='en'&&subject==='science'&&i===8;assert.equal(url.searchParams.get(grouped?'browse':'classroom'),'1');}
+  const materials=new URL(entrance.internationalDestination(...args,true),'https://portal.test');
+  assert.equal(materials.pathname,'/materials.html');
+  assert.equal(materials.searchParams.get('browse'),'1');
+  assert.equal(materials.searchParams.get('course'),course);
  }
  assert.equal(new URL(entrance.internationalDestination('en','high',11,'science','advanced4'),'https://portal.test').searchParams.get('course'),'materials-en-advanced-7','AP Chemistry must not become AP Physics 2');
+ assert.equal(entrance.apSocialCourses.length,10);
+ for(const {label,value} of entrance.apSocialCourses){
+  for(const library of [false,true]){
+   const url=new URL(entrance.internationalDestination('en','high',9,'social','advanced1',library,value),'https://portal.test');
+   assert.equal(url.pathname,library?'/materials.html':'/science-board.html');
+   assert.equal(getBoardCourse(url.searchParams.get('course')).title,label);
+   assert.equal(url.searchParams.get('browse'),library?'1':null);
+  }
+ }
+ assert.throws(()=>entrance.internationalDestination('en','high',9,'social','advanced1',false,'999'));
+});
+
+test('actual login submit sends the selected AP Social Studies course to the board, except via the separate library button',async()=>{
+ const handlerSource=index.slice(index.indexOf('    loginForm.addEventListener("submit"'),index.lastIndexOf('  </script>'));
+ for(const button of ['login-button','materials-login']){
+  let handler,actual,logins=0;const ctx={URLSearchParams,loginForm:{addEventListener:(_n,f)=>handler=f},studentIdInput:{value:'SYNTHETIC',focus(){}},loginError:{textContent:''},loginButton:{disabled:false,textContent:''},document:{getElementById:n=>n==='ap-social-course'?{value:'20'}:{disabled:false}},boardEntrance:Promise.resolve(null),entranceParams:new URLSearchParams(),GEMEntrance:{...entrance,requestSession:async()=>{logins++;return {student:{id:'SYNTHETIC'}};}},selectedEntranceMode:'regular',selectedLanguage:'en',selectedSchoolLevel:'high',selectedInternationalGrade:9,selectedSubject:'social',selectedHighSchoolPathway:'advanced1',selectedSupportCourse:'',supportRoutes:{},location:{search:''},prepareParentRegistrationNotice:()=>false,enterClassroom:async value=>{actual=new URL(value,'https://portal.test');},updateLoginButtonLabel(){}};
+  vm.runInNewContext(handlerSource,ctx);await handler({preventDefault(){},submitter:{id:button}});
+  assert.equal(logins,1);assert.equal(ctx.loginError.textContent,'');
+  assert.equal(actual.pathname,button==='login-button'?'/science-board.html':'/materials.html');
+  assert.equal(actual.searchParams.get('course'),'materials-en-advanced-20');
+ }
 });
 
 test('real homepage submit handler routes English middle math and French CP math to the new classrooms and leaves Korean routing intact',async()=>{

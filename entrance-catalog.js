@@ -36,16 +36,23 @@
     const [first,last] = level === 'elementary' ? [1,5] : level === 'middle' ? [6,language === 'fr' ? 9 : 8] : [language === 'fr' ? 10 : 9,12];
     return Array.from({length:last-first+1},(_,i)=>({value:first+i,label:language === 'fr' ? frenchGrades[first+i-1] : 'Grade '+(first+i)}));
   }
-  function internationalDestination(language, level, grade, subject, pathway='general', materials=false) {
+  const apSocialCourses = Object.freeze([
+    'AP US History','AP World History','AP European History','AP US Government',
+    'AP Comparative Government','AP Human Geography','AP Macroeconomics','AP Microeconomics',
+    'AP Psychology','AP Art History'
+  ].map((label,i)=>Object.freeze({label,value:String(i+12)})));
+  function internationalDestination(language, level, grade, subject, pathway='general', materials=false, apSocialSelection='12') {
     if (!internationalGrades(language,level).some(item=>item.value===grade) || !internationalSubjects.includes(subject)) throw Error('학년과 과목을 선택해 주세요.');
     let id=`materials-${language}-${grade}-${internationalSubjects.indexOf(subject)}`,browse=false;
     if (level === 'high' && pathway !== 'general') {
       const advanced = language === 'en' ? {math:[0,1,2],science:[3,4,5,7,6,8,9,3],language:[10,11],social:[12]} : {math:[0,1,2],science:[3,4,5,6],language:[],social:[12]};
       const number=/^advanced([1-9])$/.exec(pathway)?.[1],index=number ? advanced[subject][Number(number)-1] : undefined;
       if (index === undefined) throw Error('선택한 심화 과정을 확인해 주세요.');
-      id=`materials-${language}-advanced-${index}`;
-      // These existing entrance cards represent several courses. Open their
-      // new worksheet library so the learner can choose the exact course.
+      const apSocial=language==='en'&&subject==='social';
+      if(apSocial&&!apSocialCourses.some(item=>item.value===String(apSocialSelection)))throw Error('Choose an AP course.');
+      id=`materials-${language}-advanced-${apSocial?apSocialSelection:index}`;
+      if (language==='en' && index!==3 && !materials) return '/science-board.html?'+new URLSearchParams({course:id});
+      // Non-AP grouped programmes retain their existing library chooser.
       browse=subject==='social'||language==='en'&&subject==='science'&&pathway==='advanced8';
     }
     const params=new URLSearchParams({language,course:id});
@@ -78,5 +85,5 @@
       throw error;
     } finally { clearTimeout(timer); }
   }
-  globalThis.GEMEntrance = { schools, choices, course, destination, internationalGrades, internationalDestination, baccalaureateDestination, ibDestination, requestSession };
+  globalThis.GEMEntrance = { schools, choices, course, destination, apSocialCourses, internationalGrades, internationalDestination, baccalaureateDestination, ibDestination, requestSession };
 })();

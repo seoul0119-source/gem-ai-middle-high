@@ -746,6 +746,10 @@
           Choose a high-school mathematics pathway
         </span>
         <div id="high-school-pathway-grid" class="high-school-pathway-grid" role="group" aria-labelledby="high-school-pathway-title"></div>
+        <div id="ap-social-course-picker" hidden>
+          <label class="lesson-mode-label" for="ap-social-course">Choose an AP course</label>
+          <select id="ap-social-course" class="lesson-mode"></select>
+        </div>
       </div>
 
       </div>
@@ -831,7 +835,7 @@
       </button>
     </div>
   </dialog>
-  <script src="/entrance-catalog.js?v=20261116-ib-writing"></script>
+  <script src="/entrance-catalog.js?v=20261203-ap-board"></script>
   <script>
     document.querySelectorAll('#bible-art .bible-art-browser').forEach(link => {
       link.addEventListener('click', event => {
@@ -1056,6 +1060,13 @@
     const highSchoolPathwaySection = document.getElementById("high-school-pathway-section");
     const highSchoolPathwayTitle = document.getElementById("high-school-pathway-title");
     const highSchoolPathwayGrid = document.getElementById("high-school-pathway-grid");
+    const apSocialPicker = document.getElementById("ap-social-course-picker");
+    const apSocialCourse = document.getElementById("ap-social-course");
+    apSocialCourse.replaceChildren(...GEMEntrance.apSocialCourses.map(item=>new Option(item.label,item.value)));
+    apSocialCourse.addEventListener("change",()=>updateLoginButtonLabel());
+    function updateApSocialPicker() {
+      apSocialPicker.hidden=!(selectedLanguage==="en"&&selectedSchoolLevel==="high"&&selectedSubject==="social"&&selectedHighSchoolPathway==="advanced1");
+    }
     const subjectSection = document.getElementById("subject-section");
     const subjectTitle = document.getElementById("subject-title");
     const subjectOptions = [...document.querySelectorAll(".subject-option")];
@@ -1224,6 +1235,7 @@
     writeLocalStorageValue("gem-program-language", selectedLanguage);
 
     function updateLoginButtonLabel() {
+      updateApSocialPicker();
       if (selectedSupportCourse) {
         const label = document.querySelector(`[data-support="${selectedSupportCourse}"] strong`)?.textContent.trim() || "Academic Support";
         setIconLabel(loginButton, "enter", `${label} 입장`);
@@ -1232,6 +1244,11 @@
       if (selectedLanguage === "ko") {
         const item = selectedKoreanCourse();
         setIconLabel(loginButton, "enter", item ? `${item.grade} ${item.label} 입장` : "학년과 과목을 선택해 주세요");
+        return;
+      }
+      if (!apSocialPicker.hidden) {
+        const name=GEMEntrance.apSocialCourses.find(item=>item.value===apSocialCourse.value)?.label;
+        setIconLabel(loginButton, "enter", name ? `Enter ${name} · Board lesson` : "Enter AP board lesson");
         return;
       }
       if ((selectedLanguage === "en" || selectedLanguage === "fr") && selectedSubject === "social") {
@@ -1626,7 +1643,7 @@
           ? supportRoutes[selectedSupportCourse]
           : selectedLanguage === "ko"
           ? koreanDestination()
-          : GEMEntrance.internationalDestination(selectedLanguage,selectedSchoolLevel,selectedInternationalGrade,selectedSubject,selectedHighSchoolPathway);
+          : GEMEntrance.internationalDestination(selectedLanguage,selectedSchoolLevel,selectedInternationalGrade,selectedSubject,selectedHighSchoolPathway,false,document.getElementById("ap-social-course")?.value);
         const wantsMaterials = event.submitter?.id === "materials-login" || new URLSearchParams(location.search).has("materials");
         const params=new URLSearchParams(location.search);params.delete("materials");
         // Keep an explicit return-to-materials course intact; otherwise use the visible selection.
@@ -1638,7 +1655,7 @@
           ? GEMEntrance.ibDestination(ibTrack,true) : selectedSupportCourse === "bac" && !entranceParams.has("materials")
           ? GEMEntrance.baccalaureateDestination(true) : selectedLanguage === "ko" && !selectedSupportCourse && !entranceParams.has("materials")
           ? koreanDestination(true) : !selectedSupportCourse && !entranceParams.has('materials')
-            ? GEMEntrance.internationalDestination(selectedLanguage,selectedSchoolLevel,selectedInternationalGrade,selectedSubject,selectedHighSchoolPathway,true)
+            ? GEMEntrance.internationalDestination(selectedLanguage,selectedSchoolLevel,selectedInternationalGrade,selectedSubject,selectedHighSchoolPathway,true,document.getElementById("ap-social-course")?.value)
             : "/materials.html?" + params.toString();
         const recordClassroom = new URLSearchParams(location.search).get("recordClassroom");
         const pilotLanguage = ['ko','en','fr'].includes(entranceParams.get('lang')) ? entranceParams.get('lang') : selectedLanguage;
