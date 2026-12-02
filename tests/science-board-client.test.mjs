@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {advancedBoardSetup} from '../whiteboard/advanced-board-setup.js';
 import {readFile} from 'node:fs/promises';
 import {ScienceController} from '../whiteboard/science-controller.js';
 import {SCIENCE_TOPICS} from '../whiteboard/science-topics.js';
@@ -25,7 +26,7 @@ async function mount({deferContinue=false,deferPractice=false,deferAnswer=false,
  const fetch=async(url,options)=>{if(url==='/api/session')return Response.json({authenticated:true,student:{id:'T_TEST',name:'시범 학생'}});const b=JSON.parse(options.body);calls.push(b);sequence.push(b.action);assert.equal(b.pilot,'science');if(b.action==='resume'){const fallback={lesson:stored?.lesson||lesson('run-'+runNumber,true),token:'renewed-token',material:stored?.quiz||material,quizToken:'renewed-quiz'},reply=resumeReplies.shift()||fallback,result=()=>reply.status?Response.json({error:reply.error},{status:reply.status}):Response.json(reply);if(deferResume)return new Promise(resolve=>{resolveResume=()=>resolve(result());});return result();}if(b.action==='handoff'){const fallback={ticket:'ticket-123',handoffToken:'signed-handoff-token',entryUrl:'https://gem-english-middle-school-math.seoul0119.chatgpt.site/api/learning/science-entry'},reply=handoffReplies.shift()||fallback,result=()=>reply.status?Response.json({error:reply.error||'handoff_unavailable'},{status:reply.status}):Response.json(reply);if(deferHandoff)return new Promise(resolve=>{resolveHandoff=()=>resolve(result());});return result();}if(b.action==='start'){runNumber++;activeLesson=lesson('run-'+runNumber,false,b.topicId,courseId);return Response.json({lesson:activeLesson,token:'token-'+runNumber});}if(b.action==='import'){const reply=importReplies.shift()||{lesson:lesson('imported',false,'worksheet',courseId),token:'imported-token',material,quizToken:'imported-quiz',source:{id:worksheetId,revision:1},progress:emptyBoardProgress(),cursor:0};activeLesson=reply.lesson;return Response.json(reply);}if(b.action==='continue'){const current=activeLesson||stored?.lesson||lesson('run-'+runNumber,false,elements.get('#topic').value,courseId),reply=continueReplies.shift()||{lesson:lesson(current.id,true,current.topicId,courseId),token:'full-token-'+runNumber};const result=()=>reply.status?Response.json({error:reply.error||'lesson_unavailable'},{status:reply.status}):Response.json(reply);if(deferContinue)return new Promise(resolve=>{resolveContinue=()=>resolve(result());});return result();}if(b.action==='practice'){const result=()=>Response.json({material,quizToken:'quiz-token-'+runNumber});if(deferPractice)return new Promise(resolve=>{resolvePractice=()=>resolve(result());});return result();}if(b.action==='ask'){const result=()=>Response.json({answer:'변화를 방해하는 방향이라는 뜻이에요.'});if(deferAnswer)return new Promise(resolve=>{resolveAnswer=()=>resolve(result());});return result();}if(b.action==='speech'){const failure=speechReplies.shift();if(failure)return Response.json({error:failure.error},{status:failure.status});const result=()=>new Response(new Blob(['fake mp3'],{type:'audio/mpeg'}));if(deferAnswerSpeech&&b.kind==='answer')return new Promise(resolve=>{resolveAnswerSpeech=()=>resolve(result());});return result();}throw Error('Unexpected '+b.action);};
  const createScienceRecords=()=>({start:async l=>{recorded.push(['start',l]);return true;},event:(type,payload)=>{recorded.push([type,payload]);return true;},end:async()=>true,flush:async()=>{recorded.push(['flush']);sequence.push('flush');const result=()=>{if(flushFailures>0){flushFailures--;return false;}return true;};if(deferFlush)return new Promise(resolve=>{resolveFlush=()=>resolve(result());});return result();},exit:()=>{recorded.push(['exit']);}});
  const window={addEventListener:(n,f)=>events.set(n,f)};
- const sandbox={createBoardUi,applyBoardUi,boardCourseGroups,URLSearchParams,BOARD_COURSES,getBoardCourse,getBoardTopic,emptyBoardProgress,normalizeBoardProgress,mergeBoardProgress,SCIENCE_TOPICS,ScienceController,createScienceRecords,document,window,location,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},URL:TestURL,Audio,fetch,navigator:{},AbortController,setTimeout,clearTimeout,console,Blob,FileReader:class{}};
+ const sandbox={advancedBoardSetup,createBoardUi,applyBoardUi,boardCourseGroups,URLSearchParams,BOARD_COURSES,getBoardCourse,getBoardTopic,emptyBoardProgress,normalizeBoardProgress,mergeBoardProgress,SCIENCE_TOPICS,ScienceController,createScienceRecords,document,window,location,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},URL:TestURL,Audio,fetch,navigator:{},AbortController,setTimeout,clearTimeout,console,Blob,FileReader:class{}};
  await vm.runInNewContext(`(async()=>{${source}\n})()`,sandbox);await settle();
  return{get:s=>elements.get(s),audios,calls,events,storage,recorded,submissions,sequence,resolveResume:()=>resolveResume?.(),resolveHandoff:()=>resolveHandoff?.(),resolveFlush:()=>resolveFlush?.(),resolveContinue:()=>resolveContinue?.(),resolvePractice:()=>resolvePractice?.(),resolveAnswer:()=>resolveAnswer?.(),resolveAnswerSpeech:()=>resolveAnswerSpeech?.(),start:async()=>{await elements.get('#lesson-form').onsubmit({preventDefault(){}});await settle();},close:()=>events.get('pagehide')()};
 }
@@ -168,4 +169,17 @@ test('practice board controls remain blocked until authentication renewal comple
 
 test('return to board from practice invalidates an answer voice still being prepared',async()=>{
  const f=await mount({deferAnswerSpeech:true});await f.start();const narration=f.audios.find(a=>a.playing);narration.currentTime=12;f.get('#ten').click();f.get('#question').value='힌트를 설명해 주세요';await f.get('#question-form').onsubmit({preventDefault(){}});await settle();assert.equal(f.get('#play').disabled,false);f.get('#play').click();await settle();f.resolveAnswerSpeech();await settle();assert(narration.playing);assert.equal(narration.currentTime,12);assert.equal(f.audios.filter(a=>a.playing).length,1);assert.equal(f.get('#practice-panel').hidden,true);f.close();
+});
+
+test('French art history opens the same board setup UI without creating an unsolicited worksheet',async()=>{
+ const courseId='materials-fr-advanced-13',f=await mount({courseId});
+ try{
+  assert.equal(f.get('#worksheet-entry').hidden,false);
+  assert.equal(f.get('#lesson-title').textContent,'Histoire des arts · Leçon au tableau');
+  assert.equal(f.get('#worksheet-entry-link').textContent,'Préparer cette leçon au tableau');
+  const url=new URL(f.get('#worksheet-entry-link').href,'https://gem.example');
+  assert.equal(url.pathname,'/materials.html');assert.equal(url.searchParams.get('course'),courseId);
+  assert.equal(url.searchParams.get('entry'),'advanced-board');assert.equal(url.searchParams.get('language'),'fr');
+  assert.deepEqual(f.calls,[]);
+ }finally{f.close();}
 });

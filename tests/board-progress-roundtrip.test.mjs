@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import vm from 'node:vm';
+import {advancedBoardSetup} from '../whiteboard/advanced-board-setup.js';
 import {readFile} from 'node:fs/promises';
 import {ScienceController} from '../whiteboard/science-controller.js';
 import {emptyBoardProgress,normalizeBoardProgress,mergeBoardProgress} from '../whiteboard/board-progress.js';
@@ -141,7 +142,7 @@ async function mountBoard({snapshot=browserSnapshot(),storage=new Map(),student=
  };
  const createScienceRecords=options=>{assert.equal(options.studentId,student);assert.equal(options.courseId,course);return{start:async lesson=>{recorded.push(['start',lesson]);return true;},event:(type,payload)=>{recorded.push([type,payload]);return true;},flush:async()=>{sequence.push('flush');if(flushFailures>0){flushFailures--;return false;}return true;},end:async()=>true,exit:()=>recorded.push(['exit'])};};
  const window={addEventListener:(event,fn)=>events.set(event,fn),history:{replaceState:(_a,_b,url)=>{location.href=url;}}};
- const sandbox={createBoardUi,applyBoardUi,boardCourseGroups,BOARD_COURSES,getBoardCourse,getBoardTopic,emptyBoardProgress,normalizeBoardProgress,mergeBoardProgress,ScienceController,createScienceRecords,document,window,location,localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},URL:TestURL,URLSearchParams,Audio,fetch,navigator:{},AbortController,setTimeout,clearTimeout,console,Blob,FileReader:class{}};
+ const sandbox={advancedBoardSetup,createBoardUi,applyBoardUi,boardCourseGroups,BOARD_COURSES,getBoardCourse,getBoardTopic,emptyBoardProgress,normalizeBoardProgress,mergeBoardProgress,ScienceController,createScienceRecords,document,window,location,localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},URL:TestURL,URLSearchParams,Audio,fetch,navigator:{},AbortController,setTimeout,clearTimeout,console,Blob,FileReader:class{}};
  await vm.runInNewContext(`(async()=>{${browserSource}\n})()`,sandbox);await settle();
  return {get:selector=>elements.get(selector),audios,calls,storage,recorded,submissions,sequence,location,snapshot,saved:()=>JSON.parse(storage.get(ownKey)||'null'),resolve:action=>pending.get(action)?.(),close:()=>{events.get('pagehide')?.();for(const resolve of pending.values())resolve();}};
 }

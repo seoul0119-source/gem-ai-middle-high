@@ -3,6 +3,7 @@ import {BOARD_COURSES,getBoardCourse,getBoardTopic} from './board-courses.js';
 import {emptyBoardProgress,normalizeBoardProgress,mergeBoardProgress} from './board-progress.js';
 import {ScienceController} from './science-controller.js';
 import {createScienceRecords} from './science-records.js';
+import {advancedBoardSetup} from './advanced-board-setup.js';
 const $=s=>document.querySelector(s);
 const entry=new URL(location.href),courseId=entry.searchParams.get('course')||'h3-science',boardCourse=getBoardCourse(courseId);
 const ui=createBoardUi(boardCourse?.language);
@@ -17,9 +18,7 @@ const requests=new Set(),audioCache=new Map();
 const SCIENCE_ENTRY_URL='https://gem-english-middle-school-math.seoul0119.chatgpt.site/api/learning/science-entry';
 const currentTopic=()=>getBoardTopic(courseId,$('#topic').value)||SCIENCE_TOPICS[0];
 const importedWorksheet=()=>!!(run?.source?.id||run?.worksheetId||requestedWorksheet)||run?.lesson.topicId==='worksheet';
-const isApBoard=id=>/^materials-en-advanced-(?:[012]|[4-9]|1[0-9]|2[01])$/.test(id);
-const apBoard=isApBoard(courseId);
-const apSetupUrl='/materials.html?'+new URLSearchParams({course:courseId,language:'en',classroom:'1',entry:'ap-board'});
+const specialty=advancedBoardSetup(courseId);
 const classroomUrl=(id=courseId,worksheet='')=>'https://gem-english-middle-school-math.seoul0119.chatgpt.site/classroom?course='+encodeURIComponent(id)+(uuid(worksheet)?'&worksheet='+worksheet:'');
 const activeWorksheet=()=>run?.source?.id||run?.worksheetId||requestedWorksheet;
 const baseStorageKey=()=>`gem-science-board:${member?.id||''}`+(courseId==='h3-science'?'':':course:'+courseId);
@@ -99,16 +98,16 @@ function configureCourse(){
  applyBoardUi(document,boardCourse?.language);
  for(const group of boardCourseGroups(BOARD_COURSES,boardCourse?.language||'ko')){const optgroup=document.createElement('optgroup');optgroup.label=group.label;for(const course of group.courses){const option=document.createElement('option');option.value=course.id;option.textContent=course.title;optgroup.append(option);}$('#board-course').append(optgroup);}
  $('#board-course').value=courseId;
- $('#board-course').onchange=()=>{if(importedWorksheet()){ $('#board-course').value=courseId;say(ui('현재 학습지를 유지한 채 교실로 돌아갑니다. 교실에서 다음 수업을 선택해 주세요.'));return;}const target=getBoardCourse($('#board-course').value);if(!target||target.id===courseId)return;save();cleanup();if(records)records.exit();location.href=apBoard&&isApBoard(target.id)?'/science-board.html?course='+encodeURIComponent(target.id):classroomUrl(target.id);};
+ $('#board-course').onchange=()=>{if(importedWorksheet()){ $('#board-course').value=courseId;say(ui('현재 학습지를 유지한 채 교실로 돌아갑니다. 교실에서 다음 수업을 선택해 주세요.'));return;}const target=getBoardCourse($('#board-course').value);if(!target||target.id===courseId)return;save();cleanup();if(records)records.exit();location.href=specialty&&advancedBoardSetup(target.id)?'/science-board.html?course='+encodeURIComponent(target.id):classroomUrl(target.id);};
  const label=boardCourse?.title||ui('아직 준비되지 않은 과목');
  document.title='GEM · '+label+ui(' 칠판');$('#course-label').textContent=label+ui(' · 실시간 칠판');
  const home=classroomUrl(courseId,requestedWorksheet);
  for(const id of ['#course-home','#practice-home']){$(id).href=courseId==='h3-science'&&!requestedWorksheet?'/learn.html?course=h3-science':home;$(id).textContent=label+ui(' 교실');$(id).onclick=returnToWorksheet;}
  $('#worksheet-return').href=home;$('#worksheet-return').hidden=!requestedWorksheet;$('#worksheet-return').onclick=returnToWorksheet;
- $('#worksheet-entry-link').href=apBoard?apSetupUrl:classroomUrl();
- if(apBoard){
-  $('#worksheet-entry-link').textContent='Set up this AP board lesson';
-  $('#worksheet-entry-help').textContent='Prepare questions for the selected AP course. Then return here for the board explanation and the same questions.';
+ $('#worksheet-entry-link').href=specialty?.url||classroomUrl();
+ if(specialty){
+  $('#worksheet-entry-link').textContent=specialty.button;
+  $('#worksheet-entry-help').textContent=specialty.help;
  }
  $('#resume-login').href='/?scienceboard=1'+(courseId==='h3-science'?'':'&course='+encodeURIComponent(courseId))+(uuid(requestedWorksheet)?'&worksheet='+requestedWorksheet:'');
 }
@@ -123,7 +122,7 @@ function renderWorksheetEntry(){
   $('#worksheet-return').hidden=false;
   for(const id of ['#course-home','#practice-home','#worksheet-return'])$(id).href=classroomUrl(courseId,activeWorksheet());
  }
- if(needsWorksheet&&apBoard){$('#lesson-title').textContent=boardCourse.title+' · Board lesson';$('#narration-text').textContent=$('#worksheet-entry-help').textContent;$('#board-lines').replaceChildren();const line=document.createElement('li');line.textContent='Set up your board lesson to begin.';$('#board-lines').append(line);}
+ if(needsWorksheet&&specialty){$('#lesson-title').textContent=boardCourse.title+specialty.titleSuffix;$('#narration-text').textContent=$('#worksheet-entry-help').textContent;$('#board-lines').replaceChildren();const line=document.createElement('li');line.textContent=specialty.boardLine;$('#board-lines').append(line);}
  else if(needsWorksheet){$('#lesson-title').textContent=ui('교실에서 10문제를 준비해 주세요');$('#narration-text').textContent=ui('교실에서 10문제를 만들거나 저장된 학습지를 열고 ‘칠판 설명’을 눌러 주세요. 같은 문제에 필요한 설명을 준비합니다.');$('#board-lines').replaceChildren();const line=document.createElement('li');line.textContent=ui('교실에서 10문제를 준비해 주세요');$('#board-lines').append(line);}
 }
 
@@ -294,6 +293,6 @@ else try{
  if(transferToken&&uuid(requestedWorksheet))void importWorksheet();
  else if(restored){say(ui('지난 칠판 수업을 확인하고 있어요.'));void resumeSavedLesson();}
  else if(requestedWorksheet){say(ui('Mei 교실에서 이 학습지의 칠판 설명 버튼을 눌러 주세요. 같은 10문제를 가져옵니다.'));$('#new-lesson').disabled=true;}
- else if(boardCourse.worksheetOnly){say(apBoard?'The AP board is ready for you to set up a lesson.':ui('교실에서 10문제를 만들거나 저장된 학습지를 열고 ‘칠판 설명’을 눌러 주세요. 같은 문제에 필요한 설명을 준비합니다.'));renderWorksheetEntry();}
+ else if(boardCourse.worksheetOnly){say(specialty?specialty.status:ui('교실에서 10문제를 만들거나 저장된 학습지를 열고 ‘칠판 설명’을 눌러 주세요. 같은 문제에 필요한 설명을 준비합니다.'));renderWorksheetEntry();}
  else say(ui('단원을 고르고 ‘새 설명 만들고 시작’을 눌러 주세요.'));
 }catch{say(ui('교실 입구에서 학생 ID로 다시 입장해 주세요.'),true);const a=document.createElement('a');a.href=$('#resume-login').href;a.textContent=ui('학생 ID로 입장');$('#status').append(document.createTextNode(' '),a);}

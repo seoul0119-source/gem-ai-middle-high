@@ -104,3 +104,25 @@ test('a failed translation stops automatic requests across scene updates and the
   button.onclick();button.onclick();await new Promise(r=>setImmediate(r));assert.equal(calls,2,'successful translation is cached');
  }finally{stop();}
 });
+
+test('advanced math translations use required named slots; mathematical lines are not merged or reordered',async()=>{
+ const texts=['Implicit Derivatives and Related Rates','For F(x, y) = c, y′ = −Fₓ/Fᵧ. With h fixed, dV/dt = 2πrh·dr/dt.','Est-ce valable si Fᵧ = 0 ?'];
+ const ko=['음함수 미분과 관련 변화율','F(x, y) = c일 때 y′ = −Fₓ/Fᵧ입니다. h가 고정되어 있으면 dV/dt = 2πrh·dr/dt입니다.','Fᵧ = 0일 때도 성립하나요?'];
+ let sent,calls=0;
+ const result=await translateDisplay('en',texts,{fetcher:async(_url,request)=>{
+  calls++;sent=JSON.parse(request.body);
+  const keyed={translations:{segment_3:ko[2],segment_1:ko[0],segment_2:ko[1]}};
+  const raw=JSON.stringify(keyed),middle=raw.indexOf('segment_1');
+  return Response.json({status:'completed',output_text:'',output:[{type:'reasoning',content:[{type:'output_text',text:'not content'}]},{type:'message',content:[{type:'output_text',text:raw.slice(0,middle)},{type:'output_text',text:raw.slice(middle)}]}]});
+ }});
+ assert.equal(calls,1);
+ assert.deepEqual(result.translations,ko);
+ assert.deepEqual(JSON.parse(sent.input),texts);
+ const schema=sent.text.format.schema.properties.translations;
+ assert.equal(schema.additionalProperties,false);
+ assert.deepEqual(schema.required,['segment_1','segment_2','segment_3']);
+ assert.equal(schema.properties.segment_2.type,'string');
+ for(const bad of [{segment_1:ko[0],segment_3:ko[2]},{segment_1:ko[0],segment_2:ko[1],segment_4:ko[2]}]){
+  await assert.rejects(translateDisplay('fr',texts,{fetcher:async()=>Response.json({status:'completed',output_text:JSON.stringify({translations:bad})})}),error=>error.payload?.code==='translation_invalid_response');
+ }
+});

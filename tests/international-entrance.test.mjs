@@ -24,13 +24,13 @@ test('all 96 regular EN/FR selections enter the new authenticated worksheet clas
 
 test('AP course entry opens its authenticated board and retains the explicit library button',async()=>{
  const {getBoardCourse}=await import('../whiteboard/board-courses.js');
- const paths={en:{math:3,science:8,language:2,social:1},fr:{math:3,science:4,language:0,social:1}};
+ const paths={en:{math:3,science:8,language:2,social:1},fr:{math:3,science:4,language:1,social:1}};
  for(const [language,subjects]of Object.entries(paths))for(const [subject,n]of Object.entries(subjects))for(let i=1;i<=n;i++){
   const args=[language,'high',language==='fr'?10:9,subject,'advanced'+i];
   const url=new URL(entrance.internationalDestination(...args),'https://portal.test');
   const course=url.searchParams.get('course');
   assert.ok(courses.some(c=>c.id===course&&c.language===language));
-  const ap=language==='en'&&!(subject==='science'&&[1,8].includes(i));
+  const ap=language==='fr'||!(subject==='science'&&[1,8].includes(i));
   if(ap){assert.equal(url.pathname,'/science-board.html');assert.equal(getBoardCourse(course).id,course);assert.equal(url.searchParams.has('browse'),false);}
   else {const grouped=subject==='social'||language==='en'&&subject==='science'&&i===8;assert.equal(url.searchParams.get(grouped?'browse':'classroom'),'1');}
   const materials=new URL(entrance.internationalDestination(...args,true),'https://portal.test');
@@ -62,6 +62,37 @@ test('actual login submit sends the selected AP Social Studies course to the boa
  }
 });
 
+
+test('each of the 14 French specialties opens the corresponding French board, never a library by default',async()=>{
+ const {getBoardCourse}=await import('../whiteboard/board-courses.js');
+ const {advancedBoardSetup}=await import('../whiteboard/advanced-board-setup.js');
+ const seen=new Set();
+ for(const [subject,choices] of Object.entries({math:[['advanced1',0],['advanced2',1],['advanced3',2]],science:[['advanced1',3],['advanced2',4],['advanced3',5],['advanced4',6]],language:[7,8,9,10,11].map(id=>['advanced1',id]),social:[12,13].map(id=>['advanced1',id])})){
+  for(const [pathway,n] of choices){
+   const id='materials-fr-advanced-'+n,group=entrance.internationalBoardChoices('fr','high',subject,pathway);
+   const choice=group.length?String(n):undefined;
+   if(choice)assert.equal(group.find(item=>item.value===choice)?.label,getBoardCourse(id).title);
+   for(const materials of [false,true]){
+    const url=new URL(entrance.internationalDestination('fr','high',12,subject,pathway,materials,choice),'https://portal.test');
+    assert.equal(url.pathname,materials?'/materials.html':'/science-board.html');
+    assert.equal(url.searchParams.get('browse'),materials?'1':null);
+    assert.equal(url.searchParams.get('course'),id);
+   }
+   const setup=advancedBoardSetup(id),url=new URL(setup.url,'https://portal.test');
+   assert.equal(url.pathname,'/materials.html');
+   assert.equal(url.searchParams.get('classroom'),'1');
+   assert.equal(url.searchParams.get('entry'),'advanced-board');
+   assert.equal(url.searchParams.get('language'),'fr');
+   assert.equal(url.searchParams.get('course'),id);
+   assert.match(setup.button,/tableau/);
+   seen.add(id);
+  }
+ }
+ assert.equal(seen.size,14);
+ assert.equal(advancedBoardSetup('materials-fr-advanced-14'),null);
+ assert.equal(advancedBoardSetup('materials-fr-bac-dissertation'),null);
+ assert.throws(()=>entrance.internationalDestination('fr','high',12,'social','advanced1',false,'7'));
+});
 test('real homepage submit handler routes English middle math and French CP math to the new classrooms and leaves Korean routing intact',async()=>{
  const handlerSource=index.slice(index.indexOf('    loginForm.addEventListener("submit"'),index.lastIndexOf('  </script>'));
  for(const language of ['en','fr','ko']){

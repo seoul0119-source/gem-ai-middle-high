@@ -57,7 +57,7 @@ export function mountKoreanCaptions({document,language,translate,storage,Observe
    const texts=[...new Set(parts.map(([,text])=>text).filter(text=>!cache.has(text)))];
    if(texts.length){
     const data=await translate(texts,abort.signal);
-    if(!Array.isArray(data.translations)||data.translations.length!==texts.length||data.translations.some(t=>typeof t!=='string'||!t.trim()))throw Object.assign(Error('invalid_translation'),{code:'translation_invalid_response'});
+    if(!Array.isArray(data?.translations)||data.translations.length!==texts.length||data.translations.some(t=>typeof t!=='string'||!t.trim()))throw Object.assign(Error('invalid_translation'),{code:'translation_invalid_response'});
     if(disposed||!enabled||current!==version)return;
     if(cache.size>200)cache.clear();texts.forEach((text,i)=>cache.set(text,data.translations[i]));
    }
