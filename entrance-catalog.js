@@ -63,7 +63,7 @@
       const selection=group.length?String(groupedSelection??group[0].value):String(index);
       if(group.length&&!group.some(item=>item.value===selection))throw Error(language==='fr'?'Choisis une spécialité ou une option.':'Choose an AP course.');
       id=`materials-${language}-advanced-${selection}`;
-      if ((language==='fr'||index!==3) && !materials) return '/science-board.html?'+new URLSearchParams({course:id});
+      if ((language==='fr'||index!==3) && !materials) return '/materials.html?'+new URLSearchParams({language,course:id,classroom:'1',entry:language==='fr'?'advanced-board':'ap-board'});
       // The non-AP all-science catalogue remains separate.
       browse=language==='en'&&subject==='science'&&pathway==='advanced8';
     }
