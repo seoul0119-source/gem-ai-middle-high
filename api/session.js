@@ -196,17 +196,22 @@ async function registerStudent(body, member = false) {
   const plan = member ? String(body.plan || '') : 'trial';
   const definition = MEMBERSHIP_PLANS[plan];
   const requestKey = String(body.requestKey || '');
+  if (!member && requestKey && !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(requestKey)) {
+    const error = new Error('체험 신청을 확인하지 못했습니다. 담당 선생님에게 문의해 주세요.'); error.status = 400; throw error;
+  }
   const amount = member ? Number(body.amount) : 0;
   if (member && (!['month1','month2','month3','lifetime'].includes(plan) || body.pledgeConfirmed !== true || !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(requestKey) || !Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000 || (definition.amount !== null && amount !== definition.amount))) {
     const error = new Error('후원 약정과 회원 구분을 확인해 주세요.'); error.status = 400; throw error;
   }
-  // A POST may have saved a row even if its response is lost. Do not retry it.
+  // A lost response may already have saved a row. The dedicated trial page
+  // keeps the same request key; the existing Sheet script returns the same ID.
+  // Legacy registrations without a key must still never be blindly retried.
   let result;
   try {
     const response = await fetch(APPS_SCRIPT_URL, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ name, grade, registrationType: "체험", ...(member ? {plan,amount:String(amount),requestKey,pledgeConfirmed:"true"} : {}) }).toString(),
+      body: new URLSearchParams({ name, grade, registrationType: "체험", ...(requestKey ? {requestKey} : {}), ...(member ? {plan,amount:String(amount),pledgeConfirmed:"true"} : {}) }).toString(),
       redirect: "follow",
       signal: AbortSignal.timeout(45000)
     });

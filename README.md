@@ -21,6 +21,14 @@ GEM AI CLASS 중·고등 공통 학습관입니다.
 
 Preview deployments use Vercel environment variables and do not change production until reviewed.
 
+## 한국반 1일 무료체험 전용 입구
+
+`/trial.html`은 기존 전체 입구를 거치지 않는 휴대폰용 체험 화면입니다. 이름·학년·안내 확인 후 기존 `/api/session`의 체험 발급과 인증을 연결하며, 복사·붙여넣기 없이 해당 학년의 과목 버튼을 보여 줍니다. 12개 학년·68개 과목은 기존 `GEMEntrance` 카탈로그와 `/materials.html`의 인증·학습기록 경로를 사용합니다. 만료 시간과 후원·승인 정책은 기존 학생관리표 기준을 유지합니다.
+
+학생 ID·학년·만료 시각은 이 기기에 저장합니다. 발급 응답이 끊기면 저장해 둔 동일 `requestKey`로 기존 Apps Script의 중복 방지 발급을 재개합니다. ID 발급 후 입장 연결만 실패하면 저장한 ID로 다시 입장하며 새 ID를 만들지 않습니다. 신청 저장이 불가능한 브라우저에서는 발급 요청을 전송하지 않습니다. 실제 학생 이름·연락처나 인증 쿠키를 광고 URL에 넣지 않습니다.
+
+`node --import ./scripts/no-network-tests.mjs --test tests/trial-entry.test.mjs tests/student-registration.test.mjs tests/session-security.test.mjs tests/membership.test.mjs tests/entrance-catalog.test.mjs`로 학년별 연결, 중복 제출, 연결 끊김 복구, 만료와 기존 기록 계약을 확인할 수 있습니다. 이번 입구 변경은 기존 네트워크 차단 UI 배포 검사 `scripts/build-board-ui-release.mjs`를 유지하며, 새 음성·유료 AI 검사를 실행하지 않습니다.
+
 ## 수능 AI 설명
 
 수능 통합과학의 답안 채점·문제 순서·세 번의 도전은 검토된 문제 엔진이 관리합니다. 질문·힌트·후속 대화는 현재 문제와 최근 대화 40개를 함께 전달하여 실제 AI 모델이 설명합니다. 용어 목록에 없는 질문도 대화 경로로 전달합니다.

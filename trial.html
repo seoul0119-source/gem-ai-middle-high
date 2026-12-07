@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="same-origin">
+  <meta name="description" content="GEM AI CLASS 한국반 1일 무료체험. 이름과 학년을 입력하면 개인 ID가 자동 발급되고 내 학년 교실로 연결됩니다.">
+  <title>1일 무료체험 · GEM AI CLASS</title>
+  <link rel="stylesheet" href="/trial.css?v=20261208">
+  <script src="/entrance-catalog.js?v=20261205"></script>
+  <script type="module" src="/trial-client.js?v=20261208"></script>
+</head>
+<body>
+  <main>
+    <a class="brand" href="/trial.html" aria-label="GEM AI CLASS 무료체험">GEM <span>AI CLASS</span></a>
+    <section class="card" id="registration-panel" aria-labelledby="registration-title">
+      <p class="eyebrow">한국반 · 초1부터 고3까지</p>
+      <h1 id="registration-title">1일 무료체험</h1>
+      <p class="lead">이름과 학년을 입력하면<br>내 학년 교실로 바로 연결됩니다.</p>
+      <form id="trial-form">
+        <label for="trial-name">학생 이름</label>
+        <input id="trial-name" name="studentName" type="text" maxlength="40" autocomplete="off" placeholder="학생 이름을 입력해 주세요" required>
+        <label for="trial-grade">학년</label>
+        <select id="trial-grade" name="grade" required>
+          <option value="">현재 학년을 선택해 주세요</option>
+        </select>
+        <label class="consent"><input id="trial-consent" type="checkbox" required><span>학생과 보호자가 함께 안내를 확인하고, 개인정보 수집·이용에 동의합니다.</span></label>
+        <details class="privacy">
+          <summary>개인정보 안내 보기</summary>
+          <p>처리자: GEM AI CLASS / 대표 김상원. 학생 이름·학년과 발급 ID를 체험 등록, 교실 입장 및 학습 기록 관리에 사용합니다. 상담·수업 목적이 끝나면 즉시 파기하며 법정 보존 자료만 분리 보관합니다.</p>
+          <p>동의를 거부할 수 있으며, 이 경우 개인 ID 발급과 기록 관리를 제공하기 어렵습니다. 만14세 미만 학생은 법정대리인이 직접 확인·동의해 주세요. 문의·정정·삭제·동의 철회: 010-7776-3714 / gemissions@gmail.com.</p>
+        </details>
+        <button class="primary" id="start-trial" type="submit">무료체험 시작</button>
+      </form>
+      <p class="reassurance">가입·결제 없이 체험할 수 있습니다.<br>개인 ID는 자동 발급되어 이 기기에 저장됩니다.</p>
+    </section>
+    <section class="card" id="recovery-panel" hidden aria-labelledby="recovery-title">
+      <p class="eyebrow">1일 무료체험</p>
+      <h1 id="recovery-title">내 교실로 연결하기</h1>
+      <p id="recovery-detail"></p>
+      <p id="saved-id" class="id-label"></p>
+      <button class="primary" id="retry-entry" type="button">내 교실로 다시 연결</button>
+      <button class="text-button" id="different-student" type="button">다른 학생 이름으로 체험하기</button>
+    </section>
+    <section class="card classroom" id="classroom-panel" hidden aria-labelledby="classroom-title">
+      <p class="eyebrow">GEM AI CLASS · 한국반</p>
+      <h1 id="classroom-title">내 학년 교실</h1>
+      <p id="welcome" class="lead"></p>
+      <p class="subject-help">배우고 싶은 과목을 눌러 주세요.</p>
+      <div id="trial-subjects" class="subjects" aria-label="학년별 과목"></div>
+      <div class="student-card"><p id="classroom-id"></p><p id="expiry"></p><p id="save-note">이 기기에서는 같은 링크로 다시 입장할 수 있습니다.</p></div>
+      <p class="record-note">등록·입장은 학생관리표에 기록되며, 수업은 기존 개인 ID의 학습 기록과 연결됩니다.</p>
+      <button class="text-button" id="classroom-other-student" type="button">다른 학생 이름으로 체험하기</button>
+    </section>
+    <p id="trial-status" role="status" aria-live="polite"></p>
+    <p id="trial-error" role="alert"></p>
+    <footer><a href="tel:01077763714">도움이 필요하신가요? 010-7776-3714</a><br><span>AI가 가르치고, 사람 담임이 책임집니다.</span></footer>
+  </main>
+</body>
+</html>
