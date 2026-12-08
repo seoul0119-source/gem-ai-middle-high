@@ -2,6 +2,7 @@ import {productionImage} from '../lib/production-image.js';
 import videoAuthor from '../lib/video-author.js';
 import {handleMaterials} from '../lib/materials-ai.js';
 import {worksheetSpeech,productionSpeech} from '../lib/worksheet-speech.js';
+import {boardSpeech} from '../lib/board-speech.js';
 import {worksheetTranscription} from '../lib/worksheet-transcription.js';
 import {verifyReviewRequest,reviewModelRequest,reviewOutput} from '../lib/review-tutor.js';
 import {providerAiServiceError,AiServiceError,aiServiceUnavailable} from '../lib/ai-service-error.js';
@@ -12,6 +13,9 @@ export default async function handler(req,res){
  const body=typeof req.body==='object'?req.body:null;
  const payload=await verifyReviewRequest(body);
  if(!payload)return send(res,401,{code:'invalid_review_signature'});
+ if(payload.purpose==='gem-materials-v1'&&payload.mode==='board-speech'){
+  try{return send(res,200,await boardSpeech(payload));}catch(error){if(error instanceof AiServiceError)return send(res,error.status,error.payload);return send(res,error.message==='invalid_board_speech'?400:503,{code:error.message==='invalid_board_speech'?'invalid_board_speech':'board_speech_unavailable'});}
+ }
  if(payload.purpose==='gem-materials-v1'&&payload.mode==='video-author')return videoAuthor(req,res);
  if(payload.purpose==='gem-materials-v1'&&payload.mode==='production-image'){
   res.setHeader('X-GEM-Image-Service','gem-production-image-v1');console.info('gem-production-image-request',{job:payload.job,index:payload.index});
